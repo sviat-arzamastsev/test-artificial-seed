@@ -27,3 +27,6 @@ data/**
 !data/*/
 !data/**/.gitkeep
 
+
+# Benchmark run directories
+runs/

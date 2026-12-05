@@ -1,0 +1,8 @@
+{"ts": 1796465862.6874108, "event": "llm_call", "prompt_tokens": 937, "completion_tokens": 174, "cached_tokens": 0, "n_messages": 2}
+{"ts": 1796465865.8964982, "event": "llm_call", "prompt_tokens": 16302, "completion_tokens": 157, "cached_tokens": 0, "n_messages": 6}
+{"ts": 1796465877.71057, "event": "llm_call", "prompt_tokens": 17201, "completion_tokens": 884, "cached_tokens": 16299, "n_messages": 8}
+{"ts": 1796465904.1125333, "event": "llm_call", "prompt_tokens": 18117, "completion_tokens": 2250, "cached_tokens": 17198, "n_messages": 10}
+{"ts": 1796465930.6200726, "event": "llm_call", "prompt_tokens": 20383, "completion_tokens": 2222, "cached_tokens": 18114, "n_messages": 12}
+{"ts": 1796465956.9541707, "event": "llm_call", "prompt_tokens": 22632, "completion_tokens": 2212, "cached_tokens": 20380, "n_messages": 14}
+{"ts": 1796465962.1206322, "event": "llm_call", "prompt_tokens": 25129, "completion_tokens": 123, "cached_tokens": 22629, "n_messages": 16}
+{"ts": 1796465967.6580086, "event": "llm_call", "prompt_tokens": 25793, "completion_tokens": 129, "cached_tokens": 25126, "n_messages": 18}
