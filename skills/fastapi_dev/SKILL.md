@@ -2,6 +2,8 @@
 name: fastapi_dev
 description: HTTP API development with FastAPI/Pydantic - app structure, routing, validation, status codes, error handling.
 triggers: fastapi, api, endpoint, endpoints, route, routes, router, rest, http, pydantic, status code, web service
+activate_cmd: \buvicorn\b
+activate_text: \bfrom fastapi\b|\bimport fastapi\b
 ---
 ## Structure
 - App factory `create_app(<config>) -> FastAPI`: build the app, attach config to `app.state`,

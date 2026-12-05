@@ -22,6 +22,20 @@ def test_server_log_is_deterministic_and_well_formed() -> None:
         assert any(re.match(r"^\w[\w.]*(Error|Exception):", t) for t in tail)
 
 
+def test_large_noisy_log_keeps_base_errors_and_adds_external_noise() -> None:
+    app_dir = benchmark.FIXTURE / "app"
+    log = generate_server_log(app_dir, n_lines=3000, extra_noise=True)
+    lines = log.splitlines()
+    assert len(lines) == 3000
+    assert log.count("ConnectionRefusedError") >= 5  # external, library-only distractor
+    assert (
+        log.count("no such column: writer") >= 20
+        and log.count("'NoneType' object is not subscriptable") >= 20
+    )
+    # The 500-line log of runs 1-2 is reproducible: extra noise uses an independent RNG.
+    assert generate_server_log(app_dir) == generate_server_log(app_dir, n_lines=500, extra_noise=False)
+
+
 def test_traceback_line_numbers_point_at_fixture_code() -> None:
     app_dir = benchmark.FIXTURE / "app"
     log = generate_server_log(app_dir)

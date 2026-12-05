@@ -46,7 +46,47 @@ def test_load_returns_instructions_and_tool_schemas(sm: SkillManager) -> None:
     text = sm.load("log_debugging")
     assert text.startswith("# Skill loaded: log_debugging")
     assert "log_errors" in text and "parameters:" in text
-    assert sm.load("log_debugging") == text  # re-load returns the full text again (after compaction)
+
+
+def test_reload_is_short_while_in_context_and_full_after_elision(sm: SkillManager) -> None:
+    full = sm.load("log_debugging")
+    assert "already loaded" in sm.load("log_debugging")  # no duplicate text in the context
+    # Compaction elided the body: sync_in_context sees no skill text any more -> full text again.
+    sm.sync_in_context(
+        [{"role": "tool", "content": "[elided by context compaction: instructions of skill ...]"}]
+    )
+    assert sm.load("log_debugging") == full
+    sm.sync_in_context([{"role": "tool", "content": full}])
+    assert sm.in_context == {"log_debugging"}
+
+
+def test_suggest_is_ranked_and_capped(sm: SkillManager) -> None:
+    task = "Add SQL migrations to the sqlite database schema, fix the table, and commit to git"
+    assert sm.suggest(task) == ["sqlite_migrations", "git_workflow"]
+    assert len(sm.suggest(Path(ROOT / "bench/task.md").read_text())) == 2
+    assert sm.suggest("nothing relevant here") == []
+
+
+def test_suggest_counts_plural_forms_once(sm: SkillManager) -> None:
+    assert sm.suggest("tests test tests", limit=5) == ["pytest_testing"]
+    assert "log_debugging" in sm.suggest("look at the stack traces", limit=5)
+
+
+def test_just_in_time_hint_once_per_skill(sm: SkillManager) -> None:
+    hint = sm.hint_for_call("bash", {"command": "tail -n 50 server.log"}, "Exit code: 0")
+    assert hint is not None and "'log_debugging'" in hint
+    assert sm.hint_for_call("bash", {"command": "grep ERROR server.log"}, "") is None  # only once
+    hint = sm.hint_for_call(
+        "write_file", {"path": "migrations/001_init.sql", "content": "CREATE TABLE t();"}, ""
+    )
+    assert hint is not None and "'sqlite_migrations'" in hint
+    sm.load("pytest_testing")
+    assert sm.hint_for_call("bash", {"command": "python -m pytest -q"}, "") is None  # already loaded
+
+
+def test_hint_from_file_content(sm: SkillManager) -> None:
+    hint = sm.hint_for_call("read_file", {"path": "app/main.py"}, "1\tfrom fastapi import FastAPI")
+    assert hint is not None and "'fastapi_dev'" in hint
 
 
 def test_unknown_skill(sm: SkillManager) -> None:

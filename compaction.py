@@ -61,7 +61,7 @@ class CompactionConfig:
     elide_ratio: float = 0.55  # consider elision above this share of the usable window
     summarize_ratio: float = 0.75  # summarize above this share
     recent_budget_ratio: float = 0.30  # max share of the window kept verbatim after summarizing
-    keep_recent_turns: int = 8
+    keep_recent_turns: int = 5
     elide_min_chars: int = 400  # tool outputs/args shorter than this are never elided
     elide_min_gain_ratio: float = 0.08  # an elision must free >= 8% of the usable window...
     elide_min_growth_ratio: float = 0.10  # ...and the context must have grown >= 10% since the last one

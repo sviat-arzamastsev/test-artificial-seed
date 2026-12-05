@@ -177,56 +177,42 @@ versioned SQL migrations, add 4 endpoints, write ≥ 12 tests and commit to git.
 
 ### How to do compaction and skill loading without invalidating the prompt cache (KV-cache prefix) on every step?
 
-The cache key is the exact token prefix (OpenAI: automatic, ≥ 1024 tokens, 128-token blocks; vLLM/SGLang:
-block-level prefix caching). The request is serialized as `tools → system → messages`, so a change at
-position *k* invalidates everything after *k*. Therefore:
+LLM servers can reuse the prompt cache only when the start of the request (`tools`, `system`, and the beginning of `messages`) stays exactly the same as in the previous call. If you edit or remove anything in the middle, everything after that point misses the cache.
 
-1. **Freeze the head.** System prompt and `tools` are built once per session, deterministically
-   (sorted skill index, `sort_keys`, no timestamps/counters). Never add/remove tool schemas mid-session.
-2. **Load skills by appending, not by editing the head.** `load_skill` returns the instructions as a
-   tool result at the end of the conversation; extra tools are described there and invoked through one
-   stable meta-tool (`skill_tool`). (Alternative for servers that support it: keep all tools declared
-   and *mask* them via constrained decoding instead of removing them.) Task-dependent hints go into the
-   first user message, which is fixed from turn 1.
-3. **Keep history append-only between compactions.** One assistant message per turn with all parallel
-   tool calls; tool-call arguments kept byte-for-byte; tool outputs clipped/paged *before* they are
-   appended, never rewritten later.
-4. **Make compaction rare, batched and monotonic.** Each rewrite costs one cache miss from the first
-   changed message, so: thresholds with hysteresis, a minimum gain, a cooldown (calls or growth), no
-   back-to-back summaries. Elision proceeds from the front and stubs are stable, so a later elision
-   only invalidates the suffix after the previous one.
-5. **Summarize on the cached prefix.** The summarizer request = the same system + tools + messages +
-   one appended instruction (merged into the last user message if needed), so it is itself a cache hit
-   (unless the context already overflows, then it elides first).
-6. **Produce a new stable prefix.** After a summary the conversation is
-   `[system, original task + summary + compact skill pins, recent turns]` and is append-only again.
-   Pins are compact (names + tool schemas) — re-injecting full skill bodies would re-trigger compaction.
+To avoid breaking the cache on every step, the harness follows four simple rules:
 
-Measured effect (run 2): cached share 88% for the agent vs 82% for the baseline; every request from
-the 2nd on reused at least the full system+tools prefix; one compaction ⇒ one partial miss.
+1. **Keep `tools` and `system` fixed for the whole session.**  
+   `agent.py` builds `system_prompt` and `tool_schemas` once when the agent starts and never edits them later. The system prompt only has a sorted `name: description` list of skills (`SkillManager.index_text()`), and `tools` always stays the same: the 4 core tools plus `load_skill` and `skill_tool`.
+
+2. **Load skills by appending to the end of `messages`.**  
+   When the model calls `load_skill(name)`, the skill instructions and its tool descriptions are returned as a regular `tool` message at the end of the conversation. Extra skill tools are always called through `skill_tool(name, arguments)`, so we never add new tool schemas to `tools`. Task-based skill hints (`SkillManager.suggest()`) are added only once into the first `user` message (`Agent.initial_messages()`).
+
+3. **Keep history append-only between compactions.**  
+   Large command outputs are clipped before they enter `messages` (`ToolContext.clip()`), and `read_file` pages files within a character budget instead of dumping everything. Tool-call `arguments` produced by the model are also kept as-is without reformatting.
+
+4. **Compact rarely, in batches, and reuse the cache when summarizing.**  
+   - *Layer 1 (elision):* `compaction.py` replaces old tool outputs and large `write_file`/`edit_file` arguments (older than the last 8 turns) with short fixed stubs. To avoid breaking the cache every turn, elision runs only above 55% of the usable window, only if it saves at least 8% of the window, and only after 10% context growth or 6 calls since the last compaction. Because stubs don't change once written, the next elision keeps everything before the newly elided turn cached.
+   - *Layer 2 (summarization):* Above 75% of the window (or on a context-overflow error, at least 3 calls after the previous summary), `Agent._summarize()` sends the same `system`, `tools`, and `messages` with one summary instruction added at the end, so the summary call itself hits the cache. Afterward, `messages` becomes `[system, original task + summary + compact skill names/tool schemas, recent turns]`, which starts a new stable prefix. We pin only skill names and tool schemas instead of full skill texts so the compacted context stays small.
+
+In Run 2, this gave an **88% cache hit rate** for `agent.py` (vs 82% for `baseline_agent.py`): from call 2 onward, every call reused the cached prefix, and the single elision before the final turn caused only one partial miss while keeping the `system + tools + first user` prefix cached.
 
 ### Which tool errors should be returned to the model for self-correction, and which should the harness intercept deterministically?
 
-Rule of thumb: **if fixing it requires understanding the task or the code, return it to the model —
-enriched with deterministic diagnostics; if the fix is mechanical, independent of the task, or the
-model cannot fix it at all, the harness handles it** and doesn't spend a turn or context on it. Never
-"fix" a semantic error silently (e.g. no fuzzy-applied edits).
+Simple rule: **if fixing the problem requires understanding the task or the code, return it to the model with helpful context; if the problem is mechanical or outside the model's control, handle it in the harness.**
 
-| Returned to the model (as `Error: …` tool results) | Handled by the harness |
-|---|---|
-| Non-zero exit codes, failing tests, tracebacks | HTTP 429/5xx/connection errors → retry with backoff, `Retry-After` |
-| Syntax error after `write_file` (file + line + snippet) | Context overflow → forced compaction, retry; model never sees it |
-| `edit_file`: not found (+ closest region / "differs only in whitespace"), ambiguous match | Unsupported API parameters (`max_tokens`, `temperature`) → adapt the request |
-| Invalid arguments vs schema, unknown tool (+ list), invalid JSON args (+ "split large writes") | Oversized output → head+tail clipping with spill file; `read_file` paging |
-| File not found, offset past end, wrong skill name | Interactive/hanging commands → no stdin, pagers off, process-group kill on timeout (reported with a hint) |
-| Blocked repeated call ("already applied", "same result 2×") with an escalating "stop and re-plan" | Destructive commands (`rm -rf /`, force push, `mkfs`…) → policy block before execution |
-| | No-op edits (`old == new`, empty `old_string`, identical `write_file`) → rejected before touching the file |
-| | An edit that would make a valid `.py`/`.json` invalid → rejected atomically |
-| | Skill tool of an unloaded skill → auto-load; JSON-string arguments → parsed |
-| | Truncated reply (`finish_reason=length`), empty reply → "continue" nudge |
+**Handled by the harness (without spending model turns or failing the run):**
+- **API and network issues** (`agent.py`): connection errors, timeouts, and HTTP 408/409/429/5xx are retried with backoff and `Retry-After`. Unsupported API parameters (`max_tokens`, `temperature` on HTTP 400) are adapted automatically by `LLMClient._adapt()`.
+- **Context overflow** (`agent.py`): HTTP 400/413 overflow errors trigger forced compaction and retry in `Agent._call_llm()` — the model never sees the error.
+- **Oversized outputs, hangs, and unsafe commands** (`tools.py`): `ToolContext.clip()` keeps the start and end of huge outputs and saves the full text to a temp file; `_read_file()` pages large files; `run_command()` disables interactive prompts (`stdin=DEVNULL`, `PAGER=cat`) and kills the whole process group on timeout; `_BLOCKED_PATTERNS` blocks commands like `rm -rf /` or `git push --force`.
+- **Small tool-call format mistakes** (`skill_manager.py`, `agent.py`): calling a skill tool directly (instead of via `skill_tool`) is routed automatically; calling a tool from an unloaded skill auto-loads that skill; JSON-string `arguments` in `skill_tool` are parsed; empty or cut-off replies (`finish_reason == "length"`) get a short prompt to continue.
+- **Pointless or file-breaking edits and loops** (`tools.py`, `agent.py`): empty or no-op `edit_file` calls and identical `write_file` calls are rejected before touching disk; `edit_file` rejects changes that would break syntax in a valid `.py` or `.json` file without modifying the file; `LoopGuard` stops running repeated identical mutations or calls that return the same result twice.
 
-The middle ground matters most: the harness *detects* deterministically (syntax, repeats, near-matches)
-but lets the model *decide* the semantic fix, with a precise, actionable message.
+**Returned to the model as tool output / `Error: ...` for self-correction:**
+- **Command and test failures** (`tools.py`): non-zero exit codes, tracebacks, and failing `pytest` runs go back to the model so it can read the error and fix the code.
+- **Syntax errors in `write_file`** (`tools.py`): the file is saved (so the model doesn't have to resend the whole file), and an `Error:` with the line number and code snippet tells it what to fix with `edit_file`.
+- **`edit_file` search problems** (`tools.py`): when `old_string` is not found, `_closest_region()` shows the closest lines in the file (and notes if only whitespace differs); when it matches multiple places, the error asks for more context or `replace_all=true`.
+- **Invalid calls** (`agent.py`, `tools.py`, `skill_manager.py`): broken JSON arguments, unknown tool or skill names, schema mismatches (`validate_args()`), missing files, or reading past the end of a file.
+- **Repeated-call blocks** (`agent.py`): when `LoopGuard` blocks a call, it returns an `Error:` explaining why and tells the model to re-read the file or change its plan.
 
 ## Limitations and next steps
 

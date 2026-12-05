@@ -2,6 +2,8 @@
 name: log_debugging
 description: Triage of large application/server logs - grouping errors and stack traces (Python/Java/JS), HTTP error hotspots, mapping traces to root causes.
 triggers: log, logs, server.log, stack trace, stacktrace, traceback, tracebacks, exception, exceptions, crash, 500, production, debug, debugging
+activate_cmd: \.log\b|\bjournalctl\b
+activate_path: \.log$
 ---
 ## Never dump a whole log into the context
 1. Shape: `wc -l <log>`, `head -5 <log>` (format, timestamps, levels).

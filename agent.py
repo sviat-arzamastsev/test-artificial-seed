@@ -49,8 +49,9 @@ autonomously by calling tools, then report the result.
 {skill_index}
 
 ## Rules
-1. First, call load_skill for every skill relevant to the task (several calls in one turn is fine).
-   Skills contain tools that save you many steps (e.g. log analysis).
+1. Load skills step by step: call load_skill when you start working in a skill's area (the harness
+   suggests relevant skills); don't load skills you don't need yet. Skills contain tools that save
+   many steps (e.g. log analysis).
 2. Write a short plan (a numbered TODO list); keep it updated in your messages.
 3. Prefer read_file/edit_file for code. Use targeted commands (grep -n, head, tail, wc) instead of
    dumping large files or logs; your context window is small.
@@ -338,6 +339,7 @@ class Agent:
         if event:
             events.append(event)
             self.log.write("compaction", **vars(event))
+            self.skills.sync_in_context(new)  # elided skill bodies can be loaded in full again
             print(
                 f"\n🗜️  Compaction ({event.kind}): ~{event.tokens_before} -> ~{event.tokens_after} tokens, "
                 f"{event.messages_before} -> {event.messages_after} messages"
@@ -460,6 +462,10 @@ class Agent:
                 else:
                     result, ok = self.dispatch(name, raw_args)
                     result = self.loop_guard.record(name, raw_args, result, ok)
+                    if ok:
+                        hint = self.skills.hint_for_call(name, _json_object(raw_args), result)
+                        if hint:  # appended to the newest tool result => cache-safe
+                            result += "\n\n" + hint
                 self.log.write(
                     "tool",
                     name=name,
@@ -472,6 +478,14 @@ class Agent:
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
         print(f"\n⚠️  Max turns ({self.cfg.max_turns}) reached. Stopping.")
         return AgentResult("max_turns", self.cfg.max_turns, "", events)
+
+
+def _json_object(raw_args: str) -> dict[str, Any]:
+    try:
+        value = json.loads(raw_args or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
 def _tool_detail(name: str, raw_args: str) -> str | None:

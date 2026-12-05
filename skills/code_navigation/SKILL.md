@@ -1,7 +1,8 @@
 ---
 name: code_navigation
 description: Getting oriented in an unfamiliar codebase cheaply - repository map, finding definitions and usages, targeted reading.
-triggers: codebase, project, repository, refactor, rename, usages, definition, where is, find, search, navigate, explore
+triggers: codebase, unfamiliar code, refactor, refactoring, rename, usages, definition, navigate
+activate_cmd: \bgrep\s+-[a-zA-Z]*[rR]|\bfind\s+\.|\brg\s
 ---
 ## Orient before reading
 1. `repo_map` tool: files with their top-level classes/functions (Python) and sizes — one

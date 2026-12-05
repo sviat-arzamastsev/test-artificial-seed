@@ -241,3 +241,18 @@ def test_context_overflow_triggers_forced_compaction(make_agent: MakeAgent, work
     result = agent.run("do it")
     assert result.status == "done" and overflowed["done"]
     assert result.compactions  # the model never saw the overflow; the harness compacted instead
+
+
+def test_just_in_time_skill_hint_is_appended_to_the_tool_result(make_agent: MakeAgent, workdir: Path) -> None:
+    (workdir / "server.log").write_text("ERROR boom\n")
+    script = [
+        [tool_call("a", "bash", {"command": "tail server.log"})],
+        [tool_call("b", "bash", {"command": "wc -l server.log"})],
+    ]
+    agent, llm = make_agent(script)
+    agent.run("look around")
+    results = tool_results(llm)
+    assert "Relevant skill available: 'log_debugging'" in results[0]
+    assert "Relevant skill available" not in results[1]  # hinted once
+    reqs = llm.main_requests
+    assert all(b["messages"][: len(a["messages"])] == a["messages"] for a, b in pairwise(reqs))

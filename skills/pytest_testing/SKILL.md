@@ -2,6 +2,8 @@
 name: pytest_testing
 description: Writing and running pytest tests - layout, fixtures, isolation, parametrization, testing web apps and DB code, coverage.
 triggers: test, tests, pytest, unit test, unit tests, testing, coverage, fixture, fixtures, tdd
+activate_cmd: \bpytest\b
+activate_path: (^|/)(tests?/|test_[^/]*\.py$|conftest\.py$)
 ---
 ## Layout
 - Tests in `tests/`, files `test_<module>.py`, functions `test_<expected_behavior>`.

@@ -41,7 +41,7 @@ agent.py            # harness: config, LLM client, agent loop, tool dispatch
 tools.py            # core tools (bash, read_file, write_file, edit_file), ToolSpec, arg validation
 compaction.py       # token accounting + compaction strategies
 skill_manager.py    # skill discovery, index for the system prompt, load_skill / skill_tool
-skills/<name>/      # SKILL.md (frontmatter: name, description, triggers) + optional tools.py (TOOLS list)
+skills/<name>/      # SKILL.md (frontmatter: name, description, triggers, activate_*) + optional tools.py
 baseline_agent.py   # original harness (frozen)
 benchmark.py        # before/after benchmark runner
 bench/fixture/      # intentionally BROKEN pet project copied into each run dir (do not "fix")
@@ -130,8 +130,12 @@ The serving engine reuses the KV cache only for an **identical token prefix**. T
 
 - One directory per skill in `skills/`, name in `snake_case`.
 - `SKILL.md` starts with frontmatter (`name`, `description` — one line, used in the index;
-  `triggers` — comma-separated keywords used to suggest the skill for a task), then concise,
-  actionable instructions (commands, checklists, pitfalls). Keep it < 150 lines.
+  `triggers` — comma-separated keywords used to rank task-level suggestions (max 2);
+  optional `activate_cmd` / `activate_path` / `activate_text` — regexes that trigger a one-time
+  just-in-time hint when a tool call enters the skill's area), then concise, actionable
+  instructions (commands, checklists, pitfalls). Keep it < 150 lines.
+- Skills are loaded step by step, not all up front. `load_skill` never re-sends a body that is
+  still in the context; after compaction elides it, the full text is returned again.
 - Skills must be **general** (useful for any project in their area), never tuned to the benchmark
   task: no benchmark-specific names, bugs or solutions.
 - Optional `tools.py` exports `TOOLS: list[ToolSpec]`. Skill tools must be deterministic,

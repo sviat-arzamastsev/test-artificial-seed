@@ -2,6 +2,7 @@
 name: code_quality
 description: Static analysis and refactoring hygiene - ruff (lint/format), mypy (types), fixing findings safely.
 triggers: lint, linter, linting, ruff, mypy, flake8, type check, type hints, typing, refactor, refactoring, code quality, style, format
+activate_cmd: \b(ruff|mypy|flake8|pylint|black)\b
 ---
 ## Run
 - `lint` tool, or `ruff check <path>`, `ruff format --check <path>`, `mypy <path>`.

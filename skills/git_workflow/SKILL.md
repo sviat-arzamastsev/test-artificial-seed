@@ -2,6 +2,8 @@
 name: git_workflow
 description: Git conventions - repo setup, .gitignore, atomic commits, branching, merging, conflict resolution, history inspection.
 triggers: git, commit, commits, branch, merge, rebase, conflict, conflicts, repository, version control
+activate_cmd: \bgit\s+(init|add|commit|merge|rebase|status|log|diff)\b
+activate_path: (^|/)\.gitignore$
 ---
 ## Setup
 - New repo: `git init -b main`; create `.gitignore` BEFORE the first `git add`.

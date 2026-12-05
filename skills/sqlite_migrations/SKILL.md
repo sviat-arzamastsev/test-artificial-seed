@@ -2,6 +2,9 @@
 name: sqlite_migrations
 description: SQLite with Python sqlite3 - connections, transactions, parameterized queries, schema design, versioned SQL migrations.
 triggers: sqlite, sqlite3, database, db, sql, migration, migrations, schema, table, query, queries
+activate_cmd: \bsqlite3\b
+activate_path: \.sql$|(^|/)migrations?/|\.(db|sqlite3?)$
+activate_text: \bimport sqlite3\b|\bsqlite3\.connect\b
 ---
 ## Connections & transactions
 - `conn = sqlite3.connect(path)`; `conn.row_factory = sqlite3.Row` to access columns by name.

@@ -73,9 +73,18 @@ def _traceback(app_dir: Path, frames: list[tuple[str, str, str]], exc: str) -> l
     return [*lines, exc]
 
 
-def generate_server_log(app_dir: Path, seed: int = 1234, n_lines: int = 500) -> str:
-    """A noisy production log: access lines, debug chatter and a few recurring stack traces."""
+def generate_server_log(
+    app_dir: Path, seed: int = 1234, n_lines: int = 500, extra_noise: bool = False
+) -> str:
+    """A noisy production log: access lines, debug chatter and a few recurring stack traces.
+
+    `extra_noise` interleaves realistic distractors from an independent RNG (so the base sequence,
+    and therefore the 500-line log of runs 1-2, stays reproducible): slow-query warnings, worker
+    chatter and a recurring *external* error (metrics push failing, library frames only) that is
+    not a bug in the project.
+    """
     rng = random.Random(seed)
+    noise_rng = random.Random(seed + 1)
     t = datetime(2026, 11, 28, 9, 0, 0)
     out: list[str] = []
     missing_book = _traceback(
@@ -97,6 +106,14 @@ def generate_server_log(app_dir: Path, seed: int = 1234, n_lines: int = 500) -> 
         ],
         "sqlite3.OperationalError: no such column: writer",
     )
+    external = [
+        "Traceback (most recent call last):",
+        '  File "/usr/local/lib/python3.10/site-packages/prometheus_client/exposition.py", line 314, in push_to_gateway',
+        "    _use_gateway('PUT', gateway, job, registry, grouping_key, timeout, handler)",
+        '  File "/usr/local/lib/python3.10/site-packages/urllib3/connection.py", line 203, in _new_conn',
+        "    sock = connection.create_connection(",
+        "ConnectionRefusedError: [Errno 111] Connection refused",
+    ]
     next_id = 41
 
     def stamp(level: str, logger: str) -> str:
@@ -152,6 +169,23 @@ def generate_server_log(app_dir: Path, seed: int = 1234, n_lines: int = 500) -> 
             )
         else:
             out.append(f"{stamp('WARNING', 'app.cache')} cache miss ratio high: {rng.uniform(0.3, 0.9):.2f}")
+        if extra_noise:
+            noise = noise_rng.random()
+            if noise < 0.04:
+                out.append(
+                    f"{stamp('ERROR', 'app.metrics')} Failed to push metrics to http://pushgateway:9091"
+                )
+                out.extend(external)
+            elif noise < 0.12:
+                out.append(
+                    f"{stamp('WARNING', 'app.db')} slow query {noise_rng.randint(300, 2500)}ms: "
+                    "SELECT * FROM books ORDER BY id"
+                )
+            elif noise < 0.22:
+                out.append(
+                    f"{stamp('INFO', 'app.worker')} reindex job finished in {noise_rng.uniform(0.5, 9):.1f}s "
+                    f"items={noise_rng.randint(40, 400)} queue_depth={noise_rng.randint(0, 30)}"
+                )
         if len(out) > n_lines - 3:  # 3 header lines; never cut a block (e.g. a traceback) in half
             del out[before:]
             break
@@ -165,9 +199,10 @@ def generate_server_log(app_dir: Path, seed: int = 1234, n_lines: int = 500) -> 
     return "\n".join(header + out) + "\n"
 
 
-def prepare_workdir(workdir: Path) -> None:
+def prepare_workdir(workdir: Path, log_lines: int = 500, extra_noise: bool = False) -> None:
     shutil.copytree(FIXTURE, workdir, ignore=shutil.ignore_patterns("__pycache__"))
-    (workdir / "server.log").write_text(generate_server_log(workdir / "app"))
+    log = generate_server_log(workdir / "app", n_lines=log_lines, extra_noise=extra_noise)
+    (workdir / "server.log").write_text(log)
 
 
 # --------------------------------------------------------------------------- running
@@ -180,6 +215,7 @@ class RunResult:
     workdir: str
     exit_code: int | None
     wall_s: float
+    log_lines: int = 500
     llm_calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -217,11 +253,19 @@ def _env_for_run(log_file: Path) -> dict[str, str]:
     return env
 
 
-def run_harness(harness: str, run: int, out_dir: Path, task: str, timeout: int) -> RunResult:
+def run_harness(
+    harness: str,
+    run: int,
+    out_dir: Path,
+    task: str,
+    timeout: int,
+    log_lines: int = 500,
+    extra_noise: bool = False,
+) -> RunResult:
     # Isolated temp dir outside the repo: the agent must not be able to `ls ..` into the hidden
     # acceptance tests or into the other harness's solution.
     workdir = Path(tempfile.mkdtemp(prefix=f"bench_{harness}_{run}_")) / "bookshelf"
-    prepare_workdir(workdir)
+    prepare_workdir(workdir, log_lines, extra_noise)
     log_file = out_dir / f"{harness}_{run}.usage.jsonl"
     transcript = out_dir / f"{harness}_{run}.transcript.txt"
     print(f"\n▶ {harness} run {run}: {workdir}", flush=True)
@@ -242,7 +286,7 @@ def run_harness(harness: str, run: int, out_dir: Path, task: str, timeout: int) 
         except subprocess.TimeoutExpired:
             exit_code = None
             tf.write(f"\n[benchmark] TIMEOUT after {timeout}s\n")
-    result = RunResult(harness, run, str(workdir), exit_code, round(time.monotonic() - start, 1))
+    result = RunResult(harness, run, str(workdir), exit_code, round(time.monotonic() - start, 1), log_lines)
     apply_usage(result, log_file)
     evaluate(result, workdir)
     print(
@@ -474,6 +518,12 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--harness", choices=[*HARNESSES, "both"], default="both")
     parser.add_argument("--timeout", type=int, default=3600, help="per-run timeout, seconds")
+    parser.add_argument("--log-lines", type=int, default=3000, help="size of the generated server.log")
+    parser.add_argument(
+        "--no-extra-noise",
+        action="store_true",
+        help="base log only (reproduces the 500-line log of runs 1-2)",
+    )
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--report", type=Path, default=None, help="only rebuild the report of a finished run")
     parser.add_argument(
@@ -509,7 +559,9 @@ def main() -> int:
         for harness in harnesses:  # baseline first, then the new agent, on identical inputs
             results = [r for r in results if (r.harness, r.run) != (harness, run)]
             archive_previous_attempt(out_dir, harness, run)
-            results.append(run_harness(harness, run, out_dir, task, ns.timeout))
+            results.append(
+                run_harness(harness, run, out_dir, task, ns.timeout, ns.log_lines, not ns.no_extra_noise)
+            )
             (out_dir / "results.json").write_text(json.dumps([asdict(r) for r in results], indent=2))
     write_report(results, out_dir)
     return 0

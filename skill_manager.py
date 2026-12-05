@@ -9,10 +9,15 @@ the KV-cache prefix valid.
 Skill tools are invoked through one stable meta-tool, `skill_tool(name, arguments)`, so the
 OpenAI `tools` array stays the same for the whole session.
 
-Models often skip optional steps such as loading a skill, so two deterministic aids exist:
-  * `suggest(task)` matches the `triggers` keywords of every skill against the task; the agent
-    puts the matches into the first user message (fixed for the whole session => cache-safe);
+Models often skip optional steps such as loading a skill, so deterministic aids exist, designed for
+step-by-step (just-in-time) loading rather than loading everything up front:
+  * `suggest(task)` ranks skills by how many of their `triggers` keywords occur in the task and
+    returns at most two; the agent puts them into the first user message (cache-safe);
+  * `hint_for_call(...)`: when a tool call enters a skill's area (`activate_cmd` / `activate_path` /
+    `activate_text` regexes), a one-time hint is appended to that tool result (end of context);
   * calling a tool of a not-yet-loaded skill auto-loads that skill instead of failing.
+`load_skill` on a skill whose instructions are still in the context returns a short note instead of
+the full text again; after compaction elides them, it returns the full text.
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ class Skill:
     directory: Path
     triggers: tuple[str, ...] = ()
     tools: list[ToolSpec] = field(default_factory=list, compare=False)
+    activators: dict[str, re.Pattern[str]] = field(default_factory=dict, compare=False)  # cmd/path/text
 
     @property
     def body(self) -> str:
@@ -78,7 +84,12 @@ def discover_skills(skills_dir: Path) -> dict[str, Skill]:
         triggers = tuple(t.strip().lower() for t in meta.get("triggers", "").split(",") if t.strip())
         # Importing tool modules is cheap; *context* laziness is what matters, and it is preserved.
         tools = _import_tools(name, skill_md.parent)
-        skills[name] = Skill(name, meta.get("description", ""), skill_md.parent, triggers, tools)
+        activators = {
+            kind: re.compile(meta[f"activate_{kind}"], re.I)
+            for kind in ("cmd", "path", "text")
+            if meta.get(f"activate_{kind}")
+        }
+        skills[name] = Skill(name, meta.get("description", ""), skill_md.parent, triggers, tools, activators)
     return skills
 
 
@@ -86,6 +97,8 @@ class SkillManager:
     def __init__(self, skills_dir: Path) -> None:
         self.skills = discover_skills(skills_dir)
         self.loaded: dict[str, list[ToolSpec]] = {}  # insertion order == load order
+        self.in_context: set[str] = set()  # skills whose full instructions are currently in the context
+        self.hinted: set[str] = set()
         self._owner = {t.name: s.name for s in self.skills.values() for t in s.tools}
 
     # ------------------------------------------------------------------ system prompt / task
@@ -98,14 +111,56 @@ class SkillManager:
             f"- {s.name}: {s.description}" for s in sorted(self.skills.values(), key=lambda s: s.name)
         )
 
-    def suggest(self, task: str) -> list[str]:
-        """Skills whose trigger keywords occur in the task (whole-word, case-insensitive)."""
+    def suggest(self, task: str, limit: int = 2) -> list[str]:
+        """The `limit` skills with the most distinct trigger keywords in the task (whole-word)."""
         text = task.lower()
-        return [
-            s.name
-            for s in sorted(self.skills.values(), key=lambda s: s.name)
-            if any(re.search(rf"(?<![\w]){re.escape(t)}(?![\w])", text) for t in s.triggers)
-        ]
+        scored = []
+        for s in self.skills.values():
+            # Distinct stems, plural-tolerant: "test"/"tests" count once, "stack trace" matches "stack traces".
+            matched = {
+                t.removesuffix("s")
+                for t in s.triggers
+                if re.search(rf"(?<![\w]){re.escape(t)}(?:e?s)?(?![\w])", text)
+            }
+            hits = len(matched)
+            if hits:
+                scored.append((-hits, s.name))
+        return [name for _, name in sorted(scored)[:limit]]
+
+    def hint_for_call(self, tool: str, args: dict[str, object], result: str) -> str | None:
+        """One-time just-in-time hint when a tool call enters the area of a skill not loaded yet."""
+        command = str(args.get("command", "")) if tool == "bash" else ""
+        path = str(args.get("path", "")) if tool in ("read_file", "write_file", "edit_file") else ""
+        text = result + str(args.get("content", "")) + str(args.get("new_string", ""))
+        matched = []
+        for s in sorted(self.skills.values(), key=lambda s: s.name):
+            if s.name in self.loaded or s.name in self.hinted:
+                continue
+            act = s.activators
+            if (
+                (command and "cmd" in act and act["cmd"].search(command))
+                or (path and "path" in act and act["path"].search(path))
+                or ("text" in act and act["text"].search(text))
+            ):
+                matched.append(s)
+        if not matched:
+            return None
+        self.hinted.update(s.name for s in matched)
+        names = ", ".join(f"'{s.name}' ({s.description.split(' - ')[0]})" for s in matched)
+        return f"[HARNESS] Relevant skill available: {names}. Call load_skill if you want its guidance/tools."
+
+    def sync_in_context(self, messages: list[dict[str, object]]) -> None:
+        """After a compaction: which skills' full instructions are still present in the messages."""
+        present = set()
+        for m in messages:
+            content = m.get("content")
+            if (
+                m.get("role") == "tool"
+                and isinstance(content, str)
+                and content.startswith(SKILL_RESULT_PREFIX)
+            ):
+                present.add(content[len(SKILL_RESULT_PREFIX) :].split("\n", 1)[0].strip())
+        self.in_context = present
 
     # ------------------------------------------------------------------ meta-tools
 
@@ -113,8 +168,11 @@ class SkillManager:
         skill = self.skills.get(name)
         if skill is None:
             raise ToolError(f"unknown skill '{name}'. Available: {', '.join(sorted(self.skills))}")
-        # Re-loading returns the full text again: the earlier copy may have been elided by compaction.
+        if name in self.in_context:
+            return f"Skill '{name}' is already loaded and its instructions are still in your context above."
+        # First load, or the earlier copy was elided/summarized by compaction: return the full text.
         self.loaded.setdefault(name, skill.tools)
+        self.in_context.add(name)
         return self.render(name)
 
     def render(self, name: str) -> str:
