@@ -1,0 +1,91 @@
+{"ts": 1796463161.221, "event": "llm_call", "prompt_tokens": 1408, "completion_tokens": 19, "cached_tokens": 1280, "n_messages": 2, "finish_reason": "tool_calls"}
+{"ts": 1796463161.222, "event": "tool", "name": "read_file", "ok": true, "result_chars": 2565}
+{"ts": 1796463162.205, "event": "llm_call", "prompt_tokens": 2390, "completion_tokens": 36, "cached_tokens": 1408, "n_messages": 4, "finish_reason": "tool_calls"}
+{"ts": 1796463162.206, "event": "tool", "name": "read_file", "ok": true, "result_chars": 200}
+{"ts": 1796463163.38, "event": "llm_call", "prompt_tokens": 2526, "completion_tokens": 36, "cached_tokens": 2304, "n_messages": 6, "finish_reason": "tool_calls"}
+{"ts": 1796463163.381, "event": "tool", "name": "read_file", "ok": true, "result_chars": 200}
+{"ts": 1796463164.451, "event": "llm_call", "prompt_tokens": 2662, "completion_tokens": 36, "cached_tokens": 2432, "n_messages": 8, "finish_reason": "tool_calls"}
+{"ts": 1796463164.452, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463165.459, "event": "llm_call", "prompt_tokens": 2709, "completion_tokens": 20, "cached_tokens": 2560, "n_messages": 10, "finish_reason": "tool_calls"}
+{"ts": 1796463165.463, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463166.539, "event": "llm_call", "prompt_tokens": 3544, "completion_tokens": 36, "cached_tokens": 2688, "n_messages": 12, "finish_reason": "tool_calls"}
+{"ts": 1796463166.54, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463167.56, "event": "llm_call", "prompt_tokens": 3631, "completion_tokens": 36, "cached_tokens": 3456, "n_messages": 14, "finish_reason": "tool_calls"}
+{"ts": 1796463167.561, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463168.689, "event": "llm_call", "prompt_tokens": 3678, "completion_tokens": 20, "cached_tokens": 3584, "n_messages": 16, "finish_reason": "tool_calls"}
+{"ts": 1796463168.693, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463170.021, "event": "llm_call", "prompt_tokens": 4513, "completion_tokens": 36, "cached_tokens": 3584, "n_messages": 18, "finish_reason": "tool_calls"}
+{"ts": 1796463170.022, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463171.029, "event": "llm_call", "prompt_tokens": 4600, "completion_tokens": 36, "cached_tokens": 4480, "n_messages": 20, "finish_reason": "tool_calls"}
+{"ts": 1796463171.03, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463171.031, "event": "compaction", "kind": "elide", "tokens_before": 4688, "tokens_after": 4070, "messages_before": 22, "messages_after": 22}
+{"ts": 1796463172.009, "event": "llm_call", "prompt_tokens": 3754, "completion_tokens": 20, "cached_tokens": 0, "n_messages": 22, "finish_reason": "tool_calls"}
+{"ts": 1796463172.014, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463173.092, "event": "llm_call", "prompt_tokens": 4589, "completion_tokens": 36, "cached_tokens": 3712, "n_messages": 24, "finish_reason": "tool_calls"}
+{"ts": 1796463173.093, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463173.093, "event": "compaction", "kind": "elide", "tokens_before": 4711, "tokens_after": 4108, "messages_before": 26, "messages_after": 26}
+{"ts": 1796463174.309, "event": "llm_call", "prompt_tokens": 3906, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 26, "finish_reason": "tool_calls"}
+{"ts": 1796463174.31, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463175.141, "event": "llm_call", "prompt_tokens": 3953, "completion_tokens": 20, "cached_tokens": 3840, "n_messages": 28, "finish_reason": "tool_calls"}
+{"ts": 1796463175.145, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463176.268, "event": "llm_call", "prompt_tokens": 4788, "completion_tokens": 36, "cached_tokens": 3840, "n_messages": 30, "finish_reason": "tool_calls"}
+{"ts": 1796463176.269, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463176.27, "event": "compaction", "kind": "elide", "tokens_before": 4908, "tokens_after": 4318, "messages_before": 32, "messages_after": 32}
+{"ts": 1796463177.417, "event": "llm_call", "prompt_tokens": 4105, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 32, "finish_reason": "tool_calls"}
+{"ts": 1796463177.418, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463178.315, "event": "llm_call", "prompt_tokens": 4152, "completion_tokens": 20, "cached_tokens": 4096, "n_messages": 34, "finish_reason": "tool_calls"}
+{"ts": 1796463178.321, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463178.322, "event": "compaction", "kind": "elide", "tokens_before": 4801, "tokens_after": 4245, "messages_before": 36, "messages_after": 36}
+{"ts": 1796463179.509, "event": "llm_call", "prompt_tokens": 4217, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 36, "finish_reason": "tool_calls"}
+{"ts": 1796463179.51, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463180.534, "event": "llm_call", "prompt_tokens": 4304, "completion_tokens": 36, "cached_tokens": 4224, "n_messages": 38, "finish_reason": "tool_calls"}
+{"ts": 1796463180.535, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463181.49, "event": "llm_call", "prompt_tokens": 4351, "completion_tokens": 20, "cached_tokens": 4224, "n_messages": 40, "finish_reason": "tool_calls"}
+{"ts": 1796463181.494, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463181.495, "event": "compaction", "kind": "elide", "tokens_before": 4988, "tokens_after": 4442, "messages_before": 42, "messages_after": 42}
+{"ts": 1796463182.584, "event": "llm_call", "prompt_tokens": 4416, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 42, "finish_reason": "tool_calls"}
+{"ts": 1796463182.586, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463184.045, "event": "llm_call", "prompt_tokens": 4503, "completion_tokens": 36, "cached_tokens": 4352, "n_messages": 44, "finish_reason": "tool_calls"}
+{"ts": 1796463184.046, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463184.947, "event": "llm_call", "prompt_tokens": 4550, "completion_tokens": 20, "cached_tokens": 4480, "n_messages": 46, "finish_reason": "tool_calls"}
+{"ts": 1796463184.952, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463184.953, "event": "compaction", "kind": "elide", "tokens_before": 5177, "tokens_after": 4639, "messages_before": 48, "messages_after": 48}
+{"ts": 1796463186.082, "event": "llm_call", "prompt_tokens": 4615, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 48, "finish_reason": "tool_calls"}
+{"ts": 1796463186.083, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463187.219, "event": "llm_call", "prompt_tokens": 4702, "completion_tokens": 36, "cached_tokens": 4608, "n_messages": 50, "finish_reason": "tool_calls"}
+{"ts": 1796463187.22, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463188.284, "event": "llm_call", "prompt_tokens": 4749, "completion_tokens": 20, "cached_tokens": 4608, "n_messages": 52, "finish_reason": "tool_calls"}
+{"ts": 1796463188.29, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463188.291, "event": "compaction", "kind": "elide", "tokens_before": 5366, "tokens_after": 4837, "messages_before": 54, "messages_after": 54}
+{"ts": 1796463189.785, "event": "llm_call", "prompt_tokens": 4814, "completion_tokens": 36, "cached_tokens": 1792, "n_messages": 54, "finish_reason": "tool_calls"}
+{"ts": 1796463189.786, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463190.984, "event": "llm_call", "prompt_tokens": 4901, "completion_tokens": 36, "cached_tokens": 4736, "n_messages": 56, "finish_reason": "tool_calls"}
+{"ts": 1796463190.985, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463192.087, "event": "llm_call", "prompt_tokens": 4948, "completion_tokens": 20, "cached_tokens": 4864, "n_messages": 58, "finish_reason": "tool_calls"}
+{"ts": 1796463192.092, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463192.093, "event": "compaction", "kind": "elide", "tokens_before": 5557, "tokens_after": 5035, "messages_before": 60, "messages_after": 60}
+{"ts": 1796463193.1, "event": "llm_call", "prompt_tokens": 5013, "completion_tokens": 36, "cached_tokens": 2944, "n_messages": 60, "finish_reason": "tool_calls"}
+{"ts": 1796463193.101, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463194.167, "event": "llm_call", "prompt_tokens": 5100, "completion_tokens": 36, "cached_tokens": 4992, "n_messages": 62, "finish_reason": "tool_calls"}
+{"ts": 1796463194.168, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463195.133, "event": "llm_call", "prompt_tokens": 5147, "completion_tokens": 20, "cached_tokens": 5120, "n_messages": 64, "finish_reason": "tool_calls"}
+{"ts": 1796463195.139, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463195.14, "event": "compaction", "kind": "elide", "tokens_before": 5748, "tokens_after": 5233, "messages_before": 66, "messages_after": 66}
+{"ts": 1796463196.331, "event": "llm_call", "prompt_tokens": 5212, "completion_tokens": 36, "cached_tokens": 2944, "n_messages": 66, "finish_reason": "tool_calls"}
+{"ts": 1796463196.332, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463197.416, "event": "llm_call", "prompt_tokens": 5299, "completion_tokens": 36, "cached_tokens": 5120, "n_messages": 68, "finish_reason": "tool_calls"}
+{"ts": 1796463197.417, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463198.545, "event": "llm_call", "prompt_tokens": 5346, "completion_tokens": 20, "cached_tokens": 5248, "n_messages": 70, "finish_reason": "tool_calls"}
+{"ts": 1796463198.551, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463198.552, "event": "compaction", "kind": "elide", "tokens_before": 5940, "tokens_after": 5431, "messages_before": 72, "messages_after": 72}
+{"ts": 1796463199.77, "event": "llm_call", "prompt_tokens": 5411, "completion_tokens": 36, "cached_tokens": 2944, "n_messages": 72, "finish_reason": "tool_calls"}
+{"ts": 1796463199.772, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463201.152, "event": "llm_call", "prompt_tokens": 5498, "completion_tokens": 36, "cached_tokens": 5376, "n_messages": 74, "finish_reason": "tool_calls"}
+{"ts": 1796463201.154, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
+{"ts": 1796463202.138, "event": "llm_call", "prompt_tokens": 5545, "completion_tokens": 20, "cached_tokens": 5504, "n_messages": 76, "finish_reason": "tool_calls"}
+{"ts": 1796463202.143, "event": "tool", "name": "bash", "ok": true, "result_chars": 2565}
+{"ts": 1796463202.144, "event": "compaction", "kind": "elide", "tokens_before": 6133, "tokens_after": 5629, "messages_before": 78, "messages_after": 78}
+{"ts": 1796463203.303, "event": "llm_call", "prompt_tokens": 5610, "completion_tokens": 36, "cached_tokens": 2944, "n_messages": 78, "finish_reason": "tool_calls"}
+{"ts": 1796463203.304, "event": "tool", "name": "read_file", "ok": true, "result_chars": 166}
+{"ts": 1796463204.461, "event": "llm_call", "prompt_tokens": 5697, "completion_tokens": 36, "cached_tokens": 5504, "n_messages": 80, "finish_reason": "tool_calls"}
+{"ts": 1796463204.463, "event": "tool", "name": "read_file", "ok": true, "result_chars": 12}
